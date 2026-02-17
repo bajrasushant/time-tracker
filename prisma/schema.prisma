@@ -1,0 +1,35 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource time_tracker {
+  provider = "postgresql"
+}
+
+model Project {
+  id        String      @id @default(uuid()) @time_tracker.Uuid
+  name      String      @time_tracker.VarChar(255)
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  timeEntries TimeEntry[]
+
+  @@map("projects") // This ensures the table is named 'projects'
+}
+
+model TimeEntry {
+  id              String    @id @default(uuid()) @time_tracker.Uuid
+  projectId       String    @map("project_id") @time_tracker.Uuid
+  project         Project   @relation(fields: [projectId], references: [id])
+  startTime       DateTime  @default(now()) @map("start_time")
+  endTime         DateTime? @map("end_time")
+  durationSeconds Int?      @map("duration_seconds")
+
+  @@map("time_entries")
+}
