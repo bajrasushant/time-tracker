@@ -24,6 +24,13 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: "Project name is required" }, { status: 400 });
         }
 
+        if (name.trim().length < 3) {
+            return NextResponse.json(
+                { error: "Project name must be at least 3 characters." },
+                { status: 400 }
+            );
+        }
+
         const project = await prisma.project.create({
             data: { name },
         });
