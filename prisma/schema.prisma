@@ -17,6 +17,7 @@ model Project {
   id        String      @id @default(uuid()) @time_tracker.Uuid
   name      String      @time_tracker.VarChar(255)
   createdAt DateTime    @default(now()) @map("created_at")
+  deletedAt DateTime? @map("deleted_at")
 
   timeEntries TimeEntry[]
 

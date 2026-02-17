@@ -2,13 +2,18 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Project } from "../types/index";
+import { formatSeconds } from "@/lib/utils";
 
 export default function Dashboard() {
     const [username, setUsername] = useState("");
     const router = useRouter();
 
-    const [projects, setProjects] = useState<any[]>([]);
+    const [projects, setProjects] = useState<Project[]>([]);
     const [newProjectName, setNewProjectName] = useState("");
+
+    const [editingId, setEditingId] = useState<string | null>(null);
+    const [editName, setEditName] = useState("");
 
     const fetchProjects = async () => {
         const res = await fetch("/api/projects");
@@ -35,6 +40,18 @@ export default function Dashboard() {
         } else {
             const error = await res.json();
             alert(error.error);
+        }
+    };
+
+    const handleUpdateProject = async (id: string, name: string, isDelete = false) => {
+        const res = await fetch(`/api/projects/${id}`, {
+            method: "PUT",
+            body: JSON.stringify({ name, isDelete }),
+        });
+
+        if (res.ok) {
+            setEditingId(null);
+            fetchProjects();
         }
     };
 
@@ -81,13 +98,47 @@ export default function Dashboard() {
                         </form>
 
                         <div className="space-y-3">
-                            {projects.map((project) => (
-                                <div key={project.id} className="p-4 border rounded flex justify-between items-center">
-                                    <div>
-                                        <h3 className="font-medium">{project.name}</h3>
-                                        <p className="text-xs text-gray-500">Total: 00:00:00</p>
-                                    </div>
-                                    <button className="text-blue-600 text-sm font-semibold">Start Timer</button>
+                            {projects.map((project: Project) => (
+                                <div key={project.id} className="p-4 border rounded bg-gray-50 mb-3">
+                                    {editingId === project.id ? (
+                                        <div className="flex gap-2">
+                                            <input
+                                                className="flex-1 border p-1 rounded text-black"
+                                                value={editName}
+                                                onChange={(e) => setEditName(e.target.value)}
+                                            />
+                                            <button onClick={() => handleUpdateProject(project.id, editName)} className="text-green-600">Save</button>
+                                            <button onClick={() => setEditingId(null)} className="text-gray-400">Cancel</button>
+                                        </div>
+                                    ) : (
+                                        <div className="flex justify-between items-center">
+                                            <div>
+                                                <h3 className="font-bold">{project.name}</h3>
+                                                <p className="text-xs text-gray-500">
+                                                    Total: {formatSeconds(project.timeEntries?.reduce((acc, curr) => acc + (curr.durationSeconds || 0), 0) || 0)}
+                                                </p>
+                                            </div>
+                                            <div className="flex gap-3 items-center">
+                                                <button
+                                                    onClick={() => { setEditingId(project.id); setEditName(project.name); }}
+                                                    className="text-xs text-gray-400 hover:text-blue-600"
+                                                >
+                                                    Edit
+                                                </button>
+                                                <button
+                                                    onClick={() => handleUpdateProject(project.id, "", true)}
+                                                    className="text-xs text-gray-400 hover:text-red-600"
+                                                >
+                                                    Delete
+                                                </button>
+                                                <button
+                                                    className="bg-blue-600 text-white px-3 py-1 rounded text-sm disabled:bg-gray-300"
+                                                >
+                                                    Start
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
                             ))}
                         </div>
