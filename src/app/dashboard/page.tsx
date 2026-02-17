@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Project } from "../types/index";
+import { Project, TimeEntry } from "../types/index";
 import { formatSeconds } from "@/lib/utils";
 
 export default function Dashboard() {
@@ -14,6 +14,8 @@ export default function Dashboard() {
 
     const [editingId, setEditingId] = useState<string | null>(null);
     const [editName, setEditName] = useState("");
+    const [activeEntry, setActiveEntry] = useState<TimeEntry | null>(null);
+    const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
     const fetchProjects = async () => {
         const res = await fetch("/api/projects");
@@ -24,6 +26,33 @@ export default function Dashboard() {
     useEffect(() => {
         fetchProjects();
     }, []);
+
+    useEffect(() => {
+        const checkActiveTimer = async () => {
+            const res = await fetch("/api/timer");
+            const data = await res.json();
+            if (data && data.id) {
+                setActiveEntry(data);
+                const start = new Date(data.startTime).getTime();
+                const now = new Date().getTime();
+                setElapsedSeconds(Math.floor((now - start) / 1000));
+            }
+        };
+        checkActiveTimer();
+    }, []);
+
+    useEffect(() => {
+        let interval: NodeJS.Timeout;
+
+        if (activeEntry) {
+            interval = setInterval(() => {
+                setElapsedSeconds((prev) => prev + 1);
+            }, 1000);
+        }
+
+        return () => clearInterval(interval);
+    }, [activeEntry]);
+
 
     const handleCreateProject = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -63,6 +92,29 @@ export default function Dashboard() {
             setUsername(storedUser);
         }
     }, [router]);
+
+    const handleTimerAction = async (action: "start" | "stop", projectId?: string) => {
+        const res = await fetch("/api/timer", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ projectId, action }),
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+            if (action === "start") {
+                setActiveEntry(data);
+                setElapsedSeconds(0);
+            } else {
+                setActiveEntry(null);
+                setElapsedSeconds(0);
+                fetchProjects();
+            }
+        } else {
+            alert(data.error);
+        }
+    };
 
     return (
         <div className="min-h-screen bg-gray-50">
@@ -132,6 +184,8 @@ export default function Dashboard() {
                                                     Delete
                                                 </button>
                                                 <button
+                                                    disabled={!!activeEntry}
+                                                    onClick={() => handleTimerAction("start", project.id)}
                                                     className="bg-blue-600 text-white px-3 py-1 rounded text-sm disabled:bg-gray-300"
                                                 >
                                                     Start
@@ -146,9 +200,32 @@ export default function Dashboard() {
 
                     <section className="bg-white p-6 rounded-lg shadow-sm border">
                         <h2 className="text-lg font-semibold mb-4">Active Timer</h2>
-                        <div className="text-3xl font-mono py-4 text-center bg-gray-100 rounded">
-                            00:00:00
-                        </div>
+
+                        {activeEntry ? (
+                            <div className="text-center space-y-4">
+                                {/* Show which project we are tracking */}
+                                <p className="text-sm text-blue-600 font-medium bg-blue-50 py-1 px-3 rounded-full inline-block">
+                                    Tracking: {activeEntry.project?.name || "Active Session"}
+                                </p>
+
+                                {/* THE TICKING CLOCK */}
+                                <div className="text-5xl font-mono py-6 text-slate-800 tracking-wider">
+                                    {formatSeconds(elapsedSeconds)}
+                                </div>
+
+                                <button
+                                    onClick={() => handleTimerAction("stop", undefined)}
+                                    className="w-full bg-red-500 text-white py-3 rounded-lg font-bold hover:bg-red-600 transition-colors shadow-lg shadow-red-100"
+                                >
+                                    Stop Timer
+                                </button>
+                            </div>
+                        ) : (
+                            <div className="text-center py-10">
+                                <div className="text-gray-300 text-5xl mb-4">⏱</div>
+                                <p className="text-gray-400 italic">No timer running. Start one from a project!</p>
+                            </div>
+                        )}
                     </section>
                 </div>
             </main>
