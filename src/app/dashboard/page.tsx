@@ -1,0 +1,106 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+
+export default function Dashboard() {
+    const [username, setUsername] = useState("");
+    const router = useRouter();
+
+    const [projects, setProjects] = useState<any[]>([]);
+    const [newProjectName, setNewProjectName] = useState("");
+
+    const fetchProjects = async () => {
+        const res = await fetch("/api/projects");
+        const data = await res.json();
+        setProjects(data);
+    };
+
+    useEffect(() => {
+        fetchProjects();
+    }, []);
+
+    const handleCreateProject = async (e: React.FormEvent) => {
+        e.preventDefault();
+
+        const res = await fetch("/api/projects", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: newProjectName }),
+        });
+
+        if (res.ok) {
+            setNewProjectName("");
+            fetchProjects();
+        } else {
+            const error = await res.json();
+            alert(error.error);
+        }
+    };
+
+    useEffect(() => {
+        const storedUser = localStorage.getItem("username");
+        if (!storedUser) {
+            router.push("/");
+        } else {
+            setUsername(storedUser);
+        }
+    }, [router]);
+
+    return (
+        <div className="min-h-screen bg-gray-50">
+            <header className="bg-white border-b px-8 py-4 flex justify-between items-center">
+                <h1 className="text-xl font-bold text-blue-600">TimeTracker</h1>
+                <div className="flex items-center gap-4">
+                    <span className="text-gray-600">Welcome, <strong>{username}</strong></span>
+                    <button
+                        onClick={() => { localStorage.clear(); router.push("/"); }}
+                        className="text-sm text-red-500 hover:underline"
+                    >
+                        Logout
+                    </button>
+                </div>
+            </header>
+
+            <main className="max-w-5xl mx-auto p-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <section className="bg-white p-6 rounded-lg shadow-sm border">
+                        <h2 className="text-lg font-semibold mb-4">Projects</h2>
+
+                        <form onSubmit={handleCreateProject} className="flex gap-2 mb-6">
+                            <input
+                                type="text"
+                                className="flex-1 p-2 border rounded text-black"
+                                placeholder="Project Name"
+                                value={newProjectName}
+                                onChange={(e) => setNewProjectName(e.target.value)}
+                            />
+                            <button className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
+                                Add
+                            </button>
+                        </form>
+
+                        <div className="space-y-3">
+                            {projects.map((project) => (
+                                <div key={project.id} className="p-4 border rounded flex justify-between items-center">
+                                    <div>
+                                        <h3 className="font-medium">{project.name}</h3>
+                                        <p className="text-xs text-gray-500">Total: 00:00:00</p>
+                                    </div>
+                                    <button className="text-blue-600 text-sm font-semibold">Start Timer</button>
+                                </div>
+                            ))}
+                        </div>
+                    </section>
+
+                    <section className="bg-white p-6 rounded-lg shadow-sm border">
+                        <h2 className="text-lg font-semibold mb-4">Active Timer</h2>
+                        <div className="text-3xl font-mono py-4 text-center bg-gray-100 rounded">
+                            00:00:00
+                        </div>
+                    </section>
+                </div>
+            </main>
+        </div>
+    );
+}
