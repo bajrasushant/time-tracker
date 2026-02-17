@@ -94,25 +94,32 @@ export default function Dashboard() {
     }, [router]);
 
     const handleTimerAction = async (action: "start" | "stop", projectId?: string) => {
-        const res = await fetch("/api/timer", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ projectId, action }),
-        });
+        try {
+            const url = `/api/timer/${action}`;
+            const options: RequestInit = {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                ...(action === "start" && { body: JSON.stringify({ projectId }) })
+            };
 
-        const data = await res.json();
+            const res = await fetch(url, options);
+            const data = await res.json();
 
-        if (res.ok) {
+            if (!res.ok) {
+                throw new Error(data.error || "Something went wrong");
+            }
+
             if (action === "start") {
                 setActiveEntry(data);
-                setElapsedSeconds(0);
             } else {
                 setActiveEntry(null);
-                setElapsedSeconds(0);
                 fetchProjects();
             }
-        } else {
-            alert(data.error);
+
+            setElapsedSeconds(0);
+
+        } catch (error: any) {
+            alert(error.message);
         }
     };
 
