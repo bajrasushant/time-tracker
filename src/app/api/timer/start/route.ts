@@ -3,10 +3,10 @@ import { prisma } from "@/lib/prisma";
 
 export async function POST(req: Request) {
     try {
-        const { projectId } = await req.json();
+        const { projectId, userId } = await req.json();
 
         const runningTimer = await prisma.timeEntry.findFirst({
-            where: { endTime: null },
+            where: { userId, endTime: null },
         });
 
         if (runningTimer) {
@@ -17,7 +17,7 @@ export async function POST(req: Request) {
         }
 
         const newEntry = await prisma.timeEntry.create({
-            data: { projectId },
+            data: { projectId, userId, startTime: new Date() },
         });
         return NextResponse.json(newEntry);
 

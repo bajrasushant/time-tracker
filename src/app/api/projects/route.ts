@@ -1,10 +1,12 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+    const userId = req.nextUrl.searchParams.get("userId");
+    if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     try {
         const projects = await prisma.project.findMany({
-            where: { deletedAt: null },
+            where: { userId: userId, deletedAt: null },
             include: {
                 timeEntries: true,
             },
@@ -18,7 +20,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
     try {
-        const { name } = await req.json();
+        const { name, userId } = await req.json();
 
         if (!name || name.trim() === "") {
             return NextResponse.json({ error: "Project name is required" }, { status: 400 });
@@ -32,7 +34,7 @@ export async function POST(req: Request) {
         }
 
         const project = await prisma.project.create({
-            data: { name },
+            data: { name: name.trim(), userId },
         });
 
         return NextResponse.json(project);

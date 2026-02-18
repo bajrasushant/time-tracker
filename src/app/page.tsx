@@ -7,7 +7,7 @@ import LoadingScreen from "@/components/LoadingScreen";
 export default function LoginPage() {
   const [name, setName] = useState("");
   const [error, setError] = useState("");
-  const [isChecking, setIsChecking] = useState(true); // Added this
+  const [isChecking, setIsChecking] = useState(true);
 
   const router = useRouter();
 
@@ -20,11 +20,22 @@ export default function LoginPage() {
     }
   }, [router]);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (name.trim().length < 3) {
       setError("Name must be at least 3 characters.");
       return;
+    }
+    const res = await fetch("/api/login", {
+      method: "POST",
+      body: JSON.stringify({ username: name }),
+    });
+
+    if (res.ok) {
+      const user = await res.json();
+      localStorage.setItem("userId", user.id);
+      localStorage.setItem("username", user.username);
+      router.push("/dashboard");
     }
     localStorage.setItem("username", name);
     router.push("/dashboard");

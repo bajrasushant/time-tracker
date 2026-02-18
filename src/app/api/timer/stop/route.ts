@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
 export async function POST(req: Request) {
+    const { userId } = await req.json();
     const activeTimer = await prisma.timeEntry.findFirst({
-        where: { endTime: null },
+        where: { userId, endTime: null },
     });
 
     if (!activeTimer) {

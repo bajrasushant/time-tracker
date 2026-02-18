@@ -1,6 +1,7 @@
 import { Project, TimeEntry } from "@/types";
 import { formatSeconds } from "@/lib/utils";
 import { useState } from "react";
+import { useAuth } from "@/context/AuthContext";
 
 interface Props {
     projects: Project[];
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export default function ProjectList({ projects, activeEntry, onRefresh, onStart }: Props) {
+    const { userId } = useAuth();
     const [newProjectName, setNewProjectName] = useState("");
     const [editingId, setEditingId] = useState<string | null>(null);
     const [editName, setEditName] = useState("");
@@ -26,7 +28,8 @@ export default function ProjectList({ projects, activeEntry, onRefresh, onStart 
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-                name: newProjectName
+                name: newProjectName,
+                userId
             }),
         });
         if (res.ok) { setNewProjectName(""); onRefresh(); }
@@ -36,7 +39,7 @@ export default function ProjectList({ projects, activeEntry, onRefresh, onStart 
         const res = await fetch(`/api/projects/${id}`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name, isDelete }),
+            body: JSON.stringify({ name, isDelete, userId }),
         });
 
         if (res.ok) {

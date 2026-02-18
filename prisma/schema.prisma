@@ -13,12 +13,25 @@ datasource time_tracker {
   provider = "postgresql"
 }
 
+model User {
+  id        String   @id @default(uuid()) @time_tracker.Uuid
+  username  String   @unique @time_tracker.VarChar(50)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  projects    Project[]
+  timeEntries TimeEntry[]
+
+  @@map("users")
+}
+
 model Project {
   id        String      @id @default(uuid()) @time_tracker.Uuid
   name      String      @time_tracker.VarChar(255)
   createdAt DateTime    @default(now()) @map("created_at")
   deletedAt DateTime? @map("deleted_at")
+  userId String @time_tracker.Uuid @map("user_id")
 
+  user        User        @relation(fields: [userId], references: [id])
   timeEntries TimeEntry[]
 
   @@map("projects") // This ensures the table is named 'projects'
@@ -31,6 +44,9 @@ model TimeEntry {
   startTime       DateTime  @default(now()) @map("start_time")
   endTime         DateTime? @map("end_time")
   durationSeconds Int?      @map("duration_seconds")
+  userId String @time_tracker.Uuid @map("user_id")
+
+  user        User        @relation(fields: [userId], references: [id])
 
   @@map("time_entries")
 }

@@ -7,10 +7,12 @@ import LoadingScreen from "@/components/LoadingScreen";
 import ProjectList from "@/components/ProjectList";
 import TimerCard from "@/components/TimerCard";
 import HistoryTable from "@/components/HistoryTable";
+import { useAuth } from "@/context/AuthContext";
 
 export default function Dashboard() {
     const [loading, setLoading] = useState(true);
-    const [username, setUsername] = useState("");
+
+    const { userId, username, isLoading, logout } = useAuth();
     const router = useRouter();
 
     const [projects, setProjects] = useState<Project[]>([]);
@@ -19,11 +21,12 @@ export default function Dashboard() {
     const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
     const fetchData = async () => {
+        if (!userId) return;
         try {
             const [pRes, eRes, tRes] = await Promise.all([
-                fetch("/api/projects"),
-                fetch("/api/timer/entries"),
-                fetch("/api/timer")
+                fetch(`/api/projects?userId=${userId}`),
+                fetch(`/api/timer/entries?userId=${userId}`),
+                fetch(`/api/timer?userId=${userId}`)
             ]);
 
             const pData = await pRes.json();
@@ -44,13 +47,12 @@ export default function Dashboard() {
     };
 
     useEffect(() => {
-        const user = localStorage.getItem("username");
-        if (!user) router.push("/");
-        else {
-            setUsername(user);
-            fetchData();
+        if (!isLoading && !userId) {
+            window.location.href = "/";
         }
-    }, [router]);
+
+        fetchData();
+    }, [userId, isLoading]);
 
     useEffect(() => {
         let interval: NodeJS.Timeout;
@@ -65,7 +67,7 @@ export default function Dashboard() {
             const response = await fetch(`/api/timer/${action}`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: action === "start" ? JSON.stringify({ projectId }) : undefined,
+                body: action === "start" ? JSON.stringify({ projectId, userId }) : JSON.stringify({ userId })
             });
 
             if (!response.ok) {
