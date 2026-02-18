@@ -1,9 +1,31 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TimeTracker
+A streamlined full-stack deep work session time tracking application built with Next.js, Prisma and PostgreSQL.
 
 ## Getting Started
+### 1. Prerequisites
+- Node.js
+- PostgreSQL db instance
+### 2. Installation
+```bash
+git clone <repo-url>
 
-First, run the development server:
+npm install
+# or
+pnpm install
+```
 
+### 3. Environment Setup
+Create a `.env` file in the root directory
+```bash
+DATABASE_URL="postgresql://user:password@localhost:5432/timetracker?schema=public"
+```
+
+### 4. Database Initialization
+```bash
+npx prisma db push
+```
+
+### 5. Finally run the dev server:
 ```bash
 npm run dev
 # or
@@ -13,24 +35,23 @@ pnpm dev
 # or
 bun dev
 ```
-
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Tech Stack
+- Framework: Next.js
+- Language: Typescript
+- DB ORM: Prisma
+- Styling: Tailwind
 
-## Learn More
+## Design Decisions
+**1. Component Architecture**
+Main Dashboard Component decomposed into multiple presentational components ensuring maintainability.
 
-To learn more about Next.js, take a look at the following resources:
+**2. Drift free Elapsed Time**
+To ensure accuracy and ensuring the timer doesn't simply rely on the integer increments in browser.
+- Elapsed time is derived by calculating the difference between the current system time and the startTime fetched from the db.
+- To ensure persistance of the timer even when the application refreshes or closes browser or experiences network latency the immutable db timestamp is taken as the source of truth.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**3. Multi user data isolation**
+In this version, a `User` table added to create isolation between the user's data
